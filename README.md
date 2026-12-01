@@ -13,22 +13,12 @@ Each feature on its own:
 
 ## Why it exists
 
-Born from real, independent, recent (2026-02) evidence in JetBrains
-Marketplace reviews of Better Highlights (1.03M downloads, FREEMIUM) — not
-the raw aggregate rating, which is contaminated by unrelated products
-sharing the word "better", but the actual review text once filtered:
-
-- Multiple independent reports of IDE freezes on macOS, GoLand, and
-  PyCharm: "IntelliJ freezes while analyzing source code. Disabling the
-  plugin restores normal functionality" and "PyCharm application may
-  become unresponsive, and the only solution is to force quit it."
-- The competitor's own changelog admits the same root cause three releases
-  in a row without fully fixing it: "(Bug Fix) Move slow checks out of EDT
-  thread to decrease amount of freezes" (2025.3.2, 2025.3.3, 2025.3.4).
-- A Freemium-tier complaint: "Many settings are silently disabled...
-  blocker to me... features as simple as moving inlay hints to the RIGHT"
-  and "I hate that I cannot disable Cognitive Complexity. Even after
-  unchecking all checkboxes all code is underlined."
+Cognitive complexity is the measure many teams use to decide which methods
+need a refactor, but it is usually read in a CI report, not while editing.
+Computing it in the editor has to stay off the UI thread, or the IDE
+stalls on large files. This plugin shows a colored gutter badge with the
+real number for every Java and Kotlin method, computed with SonarSource's
+documented Cognitive Complexity algorithm, without blocking the UI thread.
 
 ## Why built this way
 
@@ -42,10 +32,8 @@ sharing the word "better", but the actual review text once filtered:
 - **The PSI walk itself never touches the EDT.** It only ever runs inside
   `LineMarkerProviderDescriptor.collectSlowLineMarkers`, the platform's own
   background pass for exactly this kind of per-method heavy computation.
-  `getLineMarkerInfo` (the fast, far-more-frequent pass) is a hard no-op —
-  the direct fix for "freezes while analyzing source code" and the
-  competitor's own repeated, half-finished changelog entry about moving
-  slow checks off the EDT.
+  `getLineMarkerInfo` (the fast, far-more-frequent pass) is a hard no-op,
+  so the editor never freezes while the scores are computed.
 - **Per-function cache, not per-keystroke recompute.** `ComplexityCache`
   stores each function's score as user data on its own PSI element, keyed
   by that file's modification stamp (per-file, not global) plus a settings
